@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>dead drop — 死信箱 · ShareLink 零知识示例</title>
+<title>dead drop · ShareLink zero-knowledge example</title>
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box}
@@ -34,18 +34,18 @@ button:hover{background:#123524}
 </head>
 <body>
 <div id="app">
-  <div class="disclaimer">⚠️ Security Warning: 零知识架构演示。无向前保密（Double Ratchet）、无元数据混淆，勿用于高风险情报投递。</div>
+  <div class="disclaimer">⚠️ Security Warning: zero-knowledge architectural demo. No Forward Secrecy (Double Ratchet), no metadata obfuscation. Do not use for high-stake comms.</div>
   <h1>DEAD DROP<span class="cur">▌</span></h1>
-  <div id="status">初始化…</div>
+  <div id="status">initializing…</div>
   <fieldset>
-    <legend>配置（约定密码 = 房间号，请通过可信渠道传递）</legend>
-    <label>服务端 <input id="base" value="http://127.0.0.1:8098"></label>
+    <legend>Config (agreed passphrase = room code; pass it out-of-band)</legend>
+    <label>Server <input id="base" value="http://127.0.0.1:8098"></label>
     <label>Namespace <input id="ns" value="deaddrop" style="max-width:140px"></label>
-    <label>约定密码（输入后自动开始；角色由链接末尾 #A / #B 决定）<input id="pass" type="password" autocomplete="off" placeholder="passphrase"></label>
+    <label>Passphrase (auto-starts; role from #A / #B in the link) <input id="pass" type="password" autocomplete="off" placeholder="passphrase"></label>
   </fieldset>
   <div id="msgs"></div>
   <div class="row">
-    <input id="text" placeholder="输入消息，Enter 发送" autocomplete="off">
+    <input id="text" placeholder="type a message, Enter to send" autocomplete="off">
     <button id="send">SEND</button>
     <button id="burn">BURN ROOM</button>
   </div>

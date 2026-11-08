@@ -74,15 +74,15 @@ await share.remove(id, ownerToken);          // optional cleanup
 
 ## Examples
 
-- **`examples/deaddrop/`** — 死信箱: two browsers, one shared passphrase,
+- **`examples/deaddrop/`** — Dead Drop: two browsers, one shared passphrase,
   async encrypted note-passing with deterministic mailboxes and 3s polling.
   Pure frontend; proves the zero-knowledge architecture end to end.
-- **`examples/voicedrop/`** — 异步对讲机: same protocol as deaddrop, but the
+- **`examples/voicedrop/`** — Voice Drop: same protocol as deaddrop, but the
   payload is a recorded WebM/Opus clip (MediaRecorder). The 3s polling delay
   is the feature — space-comms feel, audio burned after reading.
-- **`examples/creddrop/`** — 凭证保险箱: one-shot encrypted distribution of
-  any binary (PEM / SSH key / kubeconfig, 1MB). ownerToken rides in the link
-  URL hash so the receiver can burn the server copy after reading — like
+- **`examples/creddrop/`** — Credential Drop: one-shot encrypted distribution
+  of any binary (PEM / SSH key / kubeconfig, 1MB). ownerToken rides in the
+  link URL hash so the receiver can burn the server copy after reading — like
   Yopass, but for blobs, not just text.
 - **`examples/test-drop-protocols.mjs`** — headless protocol tests for all
   three (run against a `wrangler dev` worker: `node examples/test-drop-protocols.mjs`).

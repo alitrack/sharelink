@@ -1,45 +1,53 @@
-# Voice Drop — 异步加密对讲机（ShareLink 零知识示例）
+# Voice Drop — Zero-Knowledge Async Encrypted Walkie-Talkie
 
-deaddrop 的音频版：两个人约定一个密码，用 `MediaRecorder` 录一段语音，
-加密成 SL1 信封，走同一条确定性命信箱链，对方 3 秒内轮询到即自动播放。
-轮询延迟不是缺陷——是刻意的「太空通信感」：双方像跨星系用无线电对讲，
-声音阅后即焚，服务端只见密文。
+The audio version of deaddrop: two people agree on a passphrase, record a
+clip with `MediaRecorder`, encrypt it into an SL1 envelope, and it rides the
+same deterministic mailbox chain. The peer's 3-second poll picks it up and
+auto-plays. The polling delay is not a defect — it is the deliberate
+"space-comms" feel: both sides talk to each other across the galaxy on radio,
+audio burned after reading, the server only ever sees ciphertext.
 
 > ⚠️ Security Warning: zero-knowledge architectural demo. No Forward
 > Secrecy, no metadata obfuscation. Do not use for high-stake comms.
 
-## 与 deaddrop 的关系
+## Relation to deaddrop
 
-**协议零改动**：角色（#A/#B）、信箱 ID 链（`sha256(pass|ns|role|n).hex[0:16]`）、
-SL1 信封（AES-GCM-256 / PBKDF2 310k）、3s 轮询 + catch-up、BURN 全部复用
-`client/sharelink-crypto.js` 与 deaddrop 同一套推导。唯一差异是 payload：
+**Zero protocol changes**: roles (#A/#B), mailbox ID chain
+(`sha256(pass|ns|role|n).hex[0:16]`), SL1 envelope (AES-GCM-256 / PBKDF2
+310k), 3s polling + catch-up, and BURN all reuse the exact same derivation as
+deaddrop via `client/sharelink-crypto.js`. The only difference is the payload:
 
 ```
 deaddrop:  { sender, t, text }
 voicedrop: { sender, t, mime: "audio/webm", audio: base64 }
 ```
 
-这正是 ShareLink 架构复利的演示——**服务端一行业务代码没动**，
-「装得下文字」自动意味着「装得下音频、图片、游戏存档」，
-格式语义 100% 由客户端定义。
+This is ShareLink's architectural compounding in action — **not one line of
+business code changed on the server**, and "it holds text" automatically
+means "it holds audio, images, game saves". Format semantics are 100%
+client-defined.
 
-## 跑起来
+## Run it
 
 ```bash
 npx wrangler dev --config wrangler.dev.jsonc          # worker
-python -m http.server 8099                            # 仓库根，静态
-# 两个浏览器 tab：
+python -m http.server 8099                            # static, from repo root
+# two browser tabs:
 #   http://127.0.0.1:8099/examples/voicedrop/index.html#A
 #   http://127.0.0.1:8099/examples/voicedrop/index.html#B
-# 输入同一密码 → 点 TALK 说话 → 再点发送 → 对方 3s 内自动播放
+# type the same passphrase -> hit TALK to speak -> hit it again to send
+# -> the peer's side auto-plays within ~3s
 ```
 
-麦克风需要 secure context：`localhost` 豁免可直接用，非 localhost 需 https。
-自动播放可能被浏览器策略拦截（非用户手势触发的 play），被拦时手动点播放。
+The microphone needs a secure context: `localhost` is exempt and works
+directly; anything else needs https. Auto-play may be blocked by browser
+policy (a play() not triggered by a user gesture) — if blocked, hit play
+manually.
 
-## 边界
+## Boundaries
 
-- 单条语音 ≤30s（自动截停），base64 进 JSON 后 ~1.33 倍膨胀，
-  远小于 KV 25MB/blob 上限。
-- 无实时性：3s 轮询是刻意的（KV 免费额度友好）。
-- 其余边界同 deaddrop（无 Forward Secrecy / 元数据可见 / 对端密信等对方 BURN）。
+- One clip is capped at 30s (auto-stops); base64 in JSON inflates ~1.33x,
+  far under the KV 25MB/blob limit.
+- Not real-time: the 3s polling is deliberate (kind to the KV free tier).
+- All other boundaries match deaddrop (no forward secrecy / metadata
+  visible / the peer's ciphertext waits for the peer's BURN).

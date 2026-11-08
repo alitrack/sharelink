@@ -44,7 +44,7 @@ function addMsg(msg) {
 function ingest(buf) {
   decrypt(buf, pass)
     .then((plain) => addMsg(JSON.parse(td.decode(plain))))
-    .catch(() => toast("解密失败：约定密码错误"));
+    .catch(() => toast("decryption failed: wrong passphrase"));
 }
 
 // Poll my mailbox: read one message, or catch up a run of consecutive ones.
@@ -60,9 +60,9 @@ async function poll() {
       caught++;
     }
     readN = k;
-    status(`在线 · 角色 ${ROLE} · 等待 ${PEER}（${POLL_MS / 1000}s 轮询）`);
+    status(`online · role ${ROLE} · waiting for ${PEER} (${POLL_MS / 1000}s poll)`);
   } catch (e) {
-    toast("网络错误：" + e.message);
+    toast("network error: " + e.message);
   }
   if (!burning) setTimeout(poll, POLL_MS);
 }
@@ -72,17 +72,17 @@ async function send() {
   if (!text || burning) return;
   const n = written.length;
   try {
-    const id = await deriveId(PEER, n); // 我的第 n+1 条 → 写入对方的信箱（对方 poll 推导同一 id）
+    const id = await deriveId(PEER, n); // my (n+1)th -> write into the peer's mailbox
     const msg = { sender: ROLE, t: new Date().toISOString().slice(11, 19), text };
     const ct = await encrypt(JSON.stringify(msg), pass);
     const { ownerToken } = await share.put(ct, { id });
     written.push({ id, ownerToken });
     addMsg(msg);
     $("text").value = "";
-    status(`已发送 → ${PEER}（信箱 #${n + 1}）`);
+    status(`sent -> ${PEER} (mailbox #${n + 1})`);
     poll();
   } catch (e) {
-    toast("发送失败：" + e.message);
+    toast("send failed: " + e.message);
   }
 }
 
@@ -92,7 +92,7 @@ async function send() {
 async function burn() {
   if (burning) return;
   burning = true;
-  status("销毁中…");
+  status("burning…");
   const jobs = written.slice(0, 200).map(async ({ id, ownerToken }) => {
     try {
       await share.remove(id, ownerToken);
@@ -102,13 +102,14 @@ async function burn() {
   });
   await Promise.all(jobs);
   written = [];
-  // 保留 readN（已读指针）：下一轮轮询从该处继续，不会把对端旧密信重新读回 UI。
-  // 对端发给我的密信持有对方 ownerToken，我无权删除——它们留在信箱里，
-  // 等对方 BURN 或 ns TTL 过期（README「边界」一节）。
+  // Keep readN (the read pointer): the next poll resumes from here, so the
+  // peer's old ciphertext is not re-read back into the UI. Ciphertext the
+  // peer sent is protected by the peer's ownerToken — we can't delete it;
+  // it waits for the peer's BURN or the ns TTL (see README "Boundaries").
   $("msgs").innerHTML = "";
   $("text").value = "";
   burning = false;
-  status("本端历史已烧毁 🔥（我发出的密信已 DELETE；对端旧密信等对方 BURN / TTL 过期）");
+  status("local history burned 🔥 (my sends DELETEd; the peer's old ciphertext waits for their BURN / TTL)");
 }
 
 function start() {
@@ -121,7 +122,7 @@ function start() {
   $("burn").onclick = burn;
   $("text").onkeydown = (e) => e.key === "Enter" && send();
   started = true;
-  status(`在线 · 角色 ${ROLE} · 把本页链接（带 #A/#B）和约定密码通过可信渠道给对方`);
+  status(`online · role ${ROLE} · send this link (#A/#B) + the passphrase to the peer out-of-band`);
   poll();
 }
 

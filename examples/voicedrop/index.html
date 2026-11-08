@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>voice drop — 异步对讲机 · ShareLink 零知识示例</title>
+<title>voice drop · ShareLink zero-knowledge example</title>
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box}
@@ -33,18 +33,18 @@ input{background:#0d151e;border:1px solid #1f3d4d;color:#7de0ff;padding:5px 8px;
 </head>
 <body>
 <div id="app">
-  <div class="disclaimer">⚠️ 零知识架构演示：无 Forward Secrecy、无元数据混淆。语音经 SL1 信封端到端加密，服务端只见密文。</div>
+  <div class="disclaimer">⚠️ Zero-knowledge architectural demo: no Forward Secrecy, no metadata obfuscation. Audio is end-to-end encrypted in the SL1 envelope; the server only ever sees ciphertext.</div>
   <h1>VOICE DROP<span class="cur">▌</span></h1>
-  <div id="status">初始化…</div>
+  <div id="status">initializing…</div>
   <fieldset>
-    <legend>配置（约定密码 = 频道号，通过可信渠道传递；角色由链接 #A / #B 决定）</legend>
-    <label>服务端 <input id="base" value="http://127.0.0.1:8098"></label>
+    <legend>Config (agreed passphrase = channel code, out-of-band; role from #A / #B in the link)</legend>
+    <label>Server <input id="base" value="http://127.0.0.1:8098"></label>
     <label>Namespace <input id="ns" value="voicedrop" style="max-width:140px"></label>
-    <label>约定密码 <input id="pass" type="password" autocomplete="off" placeholder="passphrase"></label>
+    <label>Passphrase <input id="pass" type="password" autocomplete="off" placeholder="passphrase"></label>
   </fieldset>
   <div id="msgs"></div>
   <div class="row">
-    <button id="talk">● TALK（点按说话，再点发送）</button>
+    <button id="talk">● TALK (tap to speak, tap again to send)</button>
     <button id="burn">BURN</button>
   </div>
 </div>

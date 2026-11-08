@@ -34,17 +34,17 @@ drop.ondrop = (e) => {
 $("file").onchange = (e) => e.target.files[0] && setFile(e.target.files[0]);
 
 function setFile(f) {
-  if (f.size > MAX) { toast("超过 1MB 上限"); return; }
+  if (f.size > MAX) { toast("over the 1MB limit"); return; }
   fileBlob = f;
   fileMime = f.type || "application/octet-stream";
   fileName = f.name;
-  $("fname").textContent = `${f.name}（${(f.size / 1024).toFixed(1)} KB）`;
+  $("fname").textContent = `${f.name} (${(f.size / 1024).toFixed(1)} KB)`;
 }
 
 $("share").onclick = async () => {
   const pass = $("pass").value;
   const text = $("text").value;
-  if (!pass) return toast("需要密码");
+  if (!pass) return toast("a passphrase is required");
   let payload, mime, name;
   if (fileBlob) { payload = await fileBlob.arrayBuffer(); mime = fileMime; name = fileName; }
   else if (text.trim()) {
@@ -52,7 +52,7 @@ $("share").onclick = async () => {
     payload = enc.encode(text);
     mime = "text/plain";
     name = "credential.txt";
-  } else return toast("选择文件或粘贴内容");
+  } else return toast("choose a file or paste content");
   try {
     const ct = await encrypt(payload, pass);
     const share = new ShareLink($("base").value.trim(), $("ns").value.trim() || "creddrop");
@@ -63,22 +63,22 @@ $("share").onclick = async () => {
     $("shareout").style.display = "block";
     $("linkout").value = link;
     $("linktag").textContent = `id=${id} · ${name}`;
-    status("已加密上传 ✓ 把短链发给接收方，密码走另一渠道");
+    status("encrypted & uploaded ✓ send the short link to the receiver; the passphrase out-of-band");
   } catch (e) {
-    toast("上传失败：" + e.message);
+    toast("upload failed: " + e.message);
   }
 };
 
 $("copy").onclick = async () => {
-  try { await navigator.clipboard.writeText($("linkout").value); toast("已复制"); }
-  catch { $("linkout").select(); document.execCommand("copy"); toast("已复制"); }
+  try { await navigator.clipboard.writeText($("linkout").value); toast("copied"); }
+  catch { $("linkout").select(); document.execCommand("copy"); toast("copied"); }
 };
 
 // ---------- receiver ----------
 function parseLink(link) {
   const u = new URL(link);
   const m = u.pathname.match(/\/s\/([^/]+)\/([A-Za-z0-9]{6,16})/);
-  if (!m) throw new Error("链接格式不对");
+  if (!m) throw new Error("malformed link");
   return { base: u.origin, ns: m[1], id: m[2], tok: (u.hash.match(/tok=([a-f0-9]+)/) || [])[1] || null };
 }
 
@@ -90,14 +90,14 @@ function parseLink(link) {
       const p = parseLink(raw);
       $("rlink").value = raw;
       if (p.tok) sessionStorage.setItem("creddrop_token", JSON.stringify({ id: p.id, ownerToken: p.tok }));
-      status("链接已识别，输入密码后点解密");
+      status("link recognized — enter the passphrase, then Decrypt");
     } catch { /* manual paste */ }
   }
 })();
 
 $("read").onclick = async () => {
   const pass = $("rpass").value;
-  if (!pass) return toast("需要密码");
+  if (!pass) return toast("a passphrase is required");
   let p;
   try { p = parseLink($("rlink").value.trim()); } catch (e) { return toast(e.message); }
   try {
@@ -115,34 +115,34 @@ $("read").onclick = async () => {
       dl.href = URL.createObjectURL(new Blob([plain]));
       dl.download = "credential";
     } else {
-      $("dec").value = `（二进制 ${bytes.length} 字节，请下载查看）`;
+      $("dec").value = `(binary, ${bytes.length} bytes — download to view)`;
       dl.href = URL.createObjectURL(new Blob([plain]));
       dl.download = "credential.bin";
     }
     dl.style.display = "inline";
-    status(`解密成功 ✓ ${bytes.length} 字节`);
+    status(`decrypted ✓ ${bytes.length} bytes`);
   } catch (e) {
-    if (e.message.includes("404")) toast("链接不存在（可能已被焚毁）");
-    else if (e.name === "OperationError") toast("密码错误");
-    else toast("读取失败：" + e.message);
+    if (e.message.includes("404")) toast("link not found (possibly burned)");
+    else if (e.name === "OperationError") toast("wrong passphrase");
+    else toast("read failed: " + e.message);
   }
 };
 
 $("burn").onclick = async () => {
   try {
     const t = JSON.parse(sessionStorage.getItem("creddrop_token"));
-    if (!t) return toast("没有本会话的 ownerToken");
+    if (!t) return toast("no ownerToken in this session");
     let p;
     try { p = parseLink($("rlink").value.trim()); }
     catch { p = { base: $("base").value.trim(), ns: $("ns").value.trim() || "creddrop", id: t.id }; }
-    if (p.id !== t.id) return toast("令牌与链接不匹配");
+    if (p.id !== t.id) return toast("token does not match the link");
     const share = new ShareLink(p.base, p.ns);
     await share.remove(t.id, t.ownerToken);
     sessionStorage.removeItem("creddrop_token");
     $("dec").value = "";
     $("dl").style.display = "none";
-    status("已阅后即焚 🔥 服务端副本已 DELETE（ownerToken 校验通过）");
+    status("burned after reading 🔥 server copy DELETEd (ownerToken verified)");
   } catch (e) {
-    toast("销毁失败：" + e.message);
+    toast("burn failed: " + e.message);
   }
 };

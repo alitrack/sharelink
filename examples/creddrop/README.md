@@ -1,44 +1,52 @@
-# Credential Drop — 阅后即焚凭证保险箱（ShareLink 零知识示例）
+# Credential Drop — Burn-After-Reading Credential Vault
 
-比 Yopass 强在哪：ShareLink 是 **blob** 服务不是文本服务——
-SSL 证书、SSH 私钥、kubeconfig、任意二进制（≤1MB）都能装。
-前端用随机密码 AES-GCM 加密上传，短链里的 `#tok=` 携带 ownerToken
-（纯客户端 hash，不进查询串、不进服务端日志的 URL 部分），
-接收方解密读取后点「阅后即焚」，worker 校验 ownerToken 哈希后
-从 KV 中彻底抹除。
+Where it beats Yopass: ShareLink is a **blob** service, not a text service —
+SSL certificates, SSH private keys, kubeconfigs, any binary (≤1MB) all fit.
+The client AES-GCM-encrypts with a passphrase and uploads; the short link
+carries the ownerToken in its `#tok=` URL hash (client-side only — never a
+query param, never in the server-logged URL). The receiver decrypts, reads,
+then hits "burn" and the worker verifies the ownerToken hash and wipes the
+KV copy entirely.
 
-> ⚠️ Security Warning: 链接即访问权，密码必须经另一渠道传递。
-> 无 Forward Secrecy。阅后即焚依赖接收方主动点击或 ns TTL 过期。
+> ⚠️ Security Warning: the link IS access; the passphrase must travel a
+> separate channel. No Forward Secrecy. Burn-after-reading depends on the
+> receiver actively clicking (or the ns TTL expiring).
 
-## 流程
+## Flow
 
 ```
-发送方                        服务端（零知识）              接收方
-文件+密码 ──SL1 加密──▶ POST /s/creddrop ──▶ GET 链接
-                ◀── {id, ownerToken} ──
-短链 + #tok=ownerToken ──(任意渠道)──────────────▶  密码+短链
-                                              解密 ✓ 预览/下载
-                                              阅后即焚 ▶ DELETE ?token=
-                                                   404（已抹除）
+sender                          server (zero-knowledge)             receiver
+file + pass --SL1 encrypt--> POST /s/creddrop --> GET link
+                <-- {id, ownerToken} --
+short link + #tok=ownerToken --(any channel)-->  passphrase + link
+                                              decrypt OK, preview / download
+                                              burn --> DELETE ?token=...
+                                                   404 (wiped)
 ```
 
-- 覆写/删除都走 ownerToken SHA-256 哈希校验（服务端只见哈希）。
-- 接收方拿错密码 → GCM auth tag 失败，前端提示「密码错误」，服务端无感知。
-- 文件 vs 文本：可打印 ASCII 启发式判定，文本进预览框，二进制给下载。
+- Overwrite/delete both go through ownerToken SHA-256 hash checks (the server
+  only ever sees the hash).
+- Wrong passphrase on the receiver side -> GCM auth tag fails, the UI says
+  "wrong password", the server is unaware.
+- File vs text: a printable-ASCII heuristic decides — text goes to the
+  preview box, binary becomes a download.
 
-## 跑起来
+## Run it
 
 ```bash
 npx wrangler dev --config wrangler.dev.jsonc
-python -m http.server 8099    # 仓库根
-# 单浏览器即可自测：① 打包一张 .pem/私钥文本 + 密码 → 复制短链
-#                   ② 下方读取区贴短链 + 密码 → 解密 → 阅后即焚
-#                   ③ 再贴一次同链接 → 「链接不存在（可能已被焚毁）」
+python -m http.server 8099    # from the repo root
+# self-test in one browser:
+#   1. pack a .pem / private-key text + passphrase -> copy the short link
+#   2. in the receiver card paste link + passphrase -> decrypt -> burn
+#   3. paste the same link again -> "link not found (possibly burned)"
 ```
 
-## 边界
+## Boundaries
 
-- 1MB 上限是 demo 保守值（KV 单 blob 25MB，但 base64/信封膨胀 + 免费额度）。
-- token 在 URL hash 里：复制/粘贴短链时别把 hash 截掉，否则接收方能读但不能焚毁
-  （服务端副本等 TTL 过期——demo ns 默认 1 年，生产建议给 `creddrop` 配短 TTL，
-  见 `src/worker.js` NAMESPACE_CONFIG 的 per-ns 覆盖）。
+- The 1MB cap is a conservative demo value (KV holds 25MB/blob, but
+  base64/envelope inflation plus free-tier quota).
+- The token lives in the URL hash: don't truncate the hash when copying the
+  link — without it the receiver can read but not burn, and the server copy
+  waits for the TTL (demo ns default is 1 year; in production give `creddrop`
+  a short TTL via the per-ns override in `src/worker.js` `NAMESPACE_CONFIG`).

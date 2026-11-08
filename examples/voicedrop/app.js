@@ -48,13 +48,13 @@ function addClip(msg) {
   d.appendChild(audio);
   $("msgs").appendChild(d);
   $("msgs").scrollTop = $("msgs").scrollHeight;
-  if (msg.sender !== ROLE) audio.play().catch(() => {}); // 对端语音自动播放（浏览器可能拦截，可手动）
+  if (msg.sender !== ROLE) audio.play().catch(() => {}); // auto-play peer clips (browser may block; manual fallback)
 }
 
 function ingest(buf) {
   decrypt(buf, pass)
     .then((plain) => addClip(JSON.parse(td.decode(plain))))
-    .catch(() => toast("解密失败：约定密码错误"));
+    .catch(() => toast("decryption failed: wrong passphrase"));
 }
 
 async function poll() {
@@ -68,14 +68,15 @@ async function poll() {
       k++; caught++;
     }
     readN = k;
-    status(`在线 · 角色 ${ROLE} · 频道 ${PEER}（${POLL_MS / 1000}s 轮询）`);
+    status(`online · role ${ROLE} · channel ${PEER} (${POLL_MS / 1000}s poll)`);
   } catch (e) {
-    toast("网络错误：" + e.message);
+    toast("network error: " + e.message);
   }
   if (!burning) setTimeout(poll, POLL_MS);
 }
 
-// 点按开始/停止录音；停止即发送（无单独发送按钮，对讲机语义）。
+// tap to start/stop recording; stopping sends (no separate send button —
+// walkie-talkie semantics).
 async function toggleTalk() {
   if (burning) return;
   if (!rec) { startRec(); return; }
@@ -94,22 +95,22 @@ async function startRec() {
       const clip = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
       rec = null; chunks = [];
       $("talk").classList.remove("rec");
-      $("talk").textContent = "● TALK（点按说话，再点发送）";
+      $("talk").textContent = "● TALK (tap to speak, tap again to send)";
       clearInterval(recTimer);
-      if (clip.size === 0) { toast("录音为空"); return; }
+      if (clip.size === 0) { toast("empty recording"); return; }
       sendClip(clip);
     };
     rec.start(250);
     recStart = Date.now();
     $("talk").classList.add("rec");
-    $("talk").textContent = "◼ STOP（发送）";
+    $("talk").textContent = "◼ STOP (send)";
     recTimer = setInterval(() => {
       const s = Math.round((Date.now() - recStart) / 1000);
-      $("talk").textContent = `◼ ${s}s（再点发送）`;
+      $("talk").textContent = `◼ ${s}s (tap to send)`;
       if (Date.now() - recStart >= MAX_CLIP_MS) stopRec();
     }, 500);
   } catch (e) {
-    toast("无法访问麦克风：" + e.message);
+    toast("microphone unavailable: " + e.message);
   }
 }
 
@@ -129,24 +130,24 @@ async function sendClip(clip) {
     const { ownerToken } = await share.put(ct, { id });
     written.push({ id, ownerToken });
     addClip(msg);
-    status(`已发送 → ${PEER}（${(clip.size / 1024).toFixed(0)} KB，信箱 #${n + 1}）`);
+    status(`sent -> ${PEER} (${(clip.size / 1024).toFixed(0)} KB, mailbox #${n + 1})`);
     poll();
   } catch (e) {
-    toast("发送失败：" + e.message);
+    toast("send failed: " + e.message);
   }
 }
 
 async function burn() {
   if (burning) return;
   burning = true;
-  status("销毁中…");
+  status("burning…");
   await Promise.all(written.slice(0, 200).map(async ({ id, ownerToken }) => {
     try { await share.remove(id, ownerToken); } catch { /* already gone */ }
   }));
   written = [];
   $("msgs").innerHTML = "";
   burning = false;
-  status("本端语音已烧毁 🔥（对端旧语音等对方 BURN / TTL 过期）");
+  status("local clips burned 🔥 (the peer's old clips wait for their BURN / TTL)");
 }
 
 function start() {
@@ -158,7 +159,7 @@ function start() {
   $("talk").onclick = toggleTalk;
   $("burn").onclick = burn;
   started = true;
-  status(`在线 · 角色 ${ROLE} · 把链接（#A/#B）和密码通过可信渠道给对方`);
+  status(`online · role ${ROLE} · send this link (#A/#B) + the passphrase to the peer out-of-band`);
   poll();
 }
 

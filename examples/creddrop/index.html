@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>credential drop — 凭证保险箱 · ShareLink 零知识示例</title>
+<title>credential drop · ShareLink zero-knowledge example</title>
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box}
@@ -32,45 +32,45 @@ button:hover{background:#123524}
 </head>
 <body>
 <div id="app">
-  <div class="disclaimer">⚠️ 凭证单点分发演示：链接即访问权，密码经另一渠道传递。无 Forward Secrecy。阅后即焚依赖接收方主动点击（或 TTL 过期）。</div>
+  <div class="disclaimer">⚠️ One-shot credential distribution demo: the link IS access; the passphrase travels a separate channel. No Forward Secrecy. Burn-after-reading depends on the receiver actively clicking (or TTL expiry).</div>
   <h1>CREDENTIAL DROP<span class="cur">▌</span></h1>
   <div id="status"></div>
 
   <div class="card">
-    <h2>① 打包（发送方）</h2>
-    <label>文件（拖入或点击；.pem / 私钥 / kubeconfig / 任何二进制，≤1MB）</label>
-    <div id="drop">拖入文件，或点击选择 <span class="tag" id="fname">未选择</span></div>
+    <h2>① Pack (sender)</h2>
+    <label>File (drop or click; .pem / private key / kubeconfig / any binary, ≤1MB)</label>
+    <div id="drop">drop a file here, or click to choose <span class="tag" id="fname">none selected</span></div>
     <input type="file" id="file" hidden>
-    <label>或粘贴文本内容（与文件二选一）</label>
+    <label>or paste text content (either file or text)</label>
     <textarea id="text" placeholder="-----BEGIN OPENSSH PRIVATE KEY----- ..."></textarea>
-    <label>密码（接收方需要它才能解密；请通过另一渠道发送）</label>
+    <label>Passphrase (the receiver needs it to decrypt; send it out-of-band)</label>
     <input id="pass" type="password" autocomplete="off" placeholder="passphrase">
     <div class="row">
-      <button id="share">加密上传 → 生成短链</button>
-      <label class="tag" style="align-self:center">服务端 <input id="base" value="http://127.0.0.1:8098" style="width:200px"> ns <input id="ns" value="creddrop" style="width:90px"></label>
+      <button id="share">Encrypt &amp; upload → short link</button>
+      <label class="tag" style="align-self:center">server <input id="base" value="http://127.0.0.1:8098" style="width:200px"> ns <input id="ns" value="creddrop" style="width:90px"></label>
     </div>
     <div id="shareout" style="display:none">
-      <label>短链（发给接收方）+ 销毁令牌已存入本页会话</label>
+      <label>Short link (send to the receiver) + burn token stored in this page's session</label>
       <input id="linkout" readonly>
-      <div class="row"><button id="copy">复制链接</button><span class="tag" id="linktag"></span></div>
+      <div class="row"><button id="copy">Copy link</button><span class="tag" id="linktag"></span></div>
     </div>
   </div>
 
   <div class="card">
-    <h2>② 读取（接收方）</h2>
-    <label>短链</label>
+    <h2>② Read (receiver)</h2>
+    <label>Short link</label>
     <input id="rlink" placeholder="http://…/s/creddrop/AbCdEf123456">
-    <label>密码</label>
+    <label>Passphrase</label>
     <input id="rpass" type="password" autocomplete="off">
     <div class="row">
-      <button id="read">解密</button>
-      <button id="burn">阅后即焚（DELETE 服务端副本）</button>
+      <button id="read">Decrypt</button>
+      <button id="burn">Burn (DELETE the server copy)</button>
     </div>
-    <label>解密结果（文件下载 + 文本预览）</label>
+    <label>Decrypted result (file download + text preview)</label>
     <div class="row">
-      <a id="dl" style="display:none"><button>下载文件</button></a>
+      <a id="dl" style="display:none"><button>Download file</button></a>
     </div>
-    <textarea id="dec" readonly placeholder="解密后的内容出现在这里"></textarea>
+    <textarea id="dec" readonly placeholder="decrypted content appears here"></textarea>
   </div>
 </div>
 <script type="module" src="./app.js"></script>

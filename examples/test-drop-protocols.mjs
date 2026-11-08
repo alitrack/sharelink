@@ -20,7 +20,7 @@ const assert = (c, l) => { if (!c) { console.error("FAIL", l); process.exit(1); 
 
 // ---------------- voice ----------------
 {
-  const NS = "voicedrop-test", PASS = "频道-密码";
+  const NS = "voicedrop-test", PASS = "channel-passphrase";
   const d = async (r, n) => { const x = await crypto.subtle.digest("SHA-256", te.encode(`${PASS}|${NS}|${r}|${n}`)); return hx(x).slice(0, 16); };
   const A = new ShareLink(BASE, NS);
   // sender A: 120KB pseudo-audio (> 64KB chunk boundary)
