@@ -74,18 +74,21 @@ await share.remove(id, ownerToken);          // optional cleanup
 
 ## Examples
 
-- **`examples/deaddrop/`** — Dead Drop: two browsers, one shared passphrase,
+* **`examples/deaddrop/`** — Dead Drop: two browsers, one shared passphrase,
   async encrypted note-passing with deterministic mailboxes and 3s polling.
   Pure frontend; proves the zero-knowledge architecture end to end.
-- **`examples/voicedrop/`** — Voice Drop: same protocol as deaddrop, but the
+* **`examples/filedrop/`** — File Drop: the same protocol carrying files —
+  chunked uploads, per-part + whole-file SHA-256 verification, resumable
+  pulls (only missing parts re-fetched), duplicate-safe receive names.
+* **`examples/voicedrop/`** — Voice Drop: same protocol as deaddrop, but the
   payload is a recorded WebM/Opus clip (MediaRecorder). The 3s polling delay
   is the feature — space-comms feel, audio burned after reading.
-- **`examples/creddrop/`** — Credential Drop: one-shot encrypted distribution
+* **`examples/creddrop/`** — Credential Drop: one-shot encrypted distribution
   of any binary (PEM / SSH key / kubeconfig, 1MB). ownerToken rides in the
   link URL hash so the receiver can burn the server copy after reading — like
   Yopass, but for blobs, not just text.
-- **`examples/test-drop-protocols.mjs`** — headless protocol tests for all
-  three (run against a `wrangler dev` worker: `node examples/test-drop-protocols.mjs`).
+* **`examples/test-drop-protocols.mjs`** — headless protocol tests (run against a `wrangler dev` worker: `node examples/test-drop-protocols.mjs`).
+* **`examples/test-filedrop-protocol.mjs`** — filedrop protocol tests (same runner: `node examples/test-filedrop-protocol.mjs`).
 
 Run any demo: `npx wrangler dev --config wrangler.dev.jsonc` + any static
 server on the repo root (`python -m http.server 8099`), then open the demo's
